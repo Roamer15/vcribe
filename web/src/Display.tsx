@@ -103,31 +103,34 @@ export default function Display() {
         Teacher disconnected
       </div>
 
-      {hasText ? (
-        <div className="flex h-full flex-col justify-end overflow-hidden [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_22%)] mask-[linear-gradient(to_bottom,transparent_0%,black_22%)]" key="captions">
-          {lines.map((line, i) => (
-            <p
-              key={i}
-              className={
-                `mb-[2.2vh] text-(length:--caption-size) font-semibold leading-[1.22] tracking-[-0.015em] text-white/55 ${!interim && i === lines.length - 1 ? "text-white" : ""}`
-              }
-            >
-              {line}
-            </p>
-          ))}
-          {interim && (
-            <p className="mb-[2.2vh] text-(length:--caption-size) font-semibold leading-[1.22] tracking-[-0.015em] text-white">
-              {interim}
-            </p>
-          )}
+      {/* 80% captions / 20% chat split */}
+      <div className="flex flex-col h-full">
+        {hasText ? (
+          <div className="flex-[8] flex-col justify-end overflow-hidden [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_30%)] mask-[linear-gradient(to_bottom,transparent_0%,black_30%)] pb-4" key="captions">
+            {lines.map((line, i) => (
+              <p
+                key={i}
+                className={
+                  `mb-[2.2vh] text-(length:--caption-size) font-semibold leading-[1.22] tracking-[-0.015em] text-white/55 ${!interim && i === lines.length - 1 ? "text-white" : ""}`
+                }
+              >
+                {line}
+              </p>
+            ))}
+            {interim && (
+              <p className="mb-[2.2vh] text-(length:--caption-size) font-semibold leading-[1.22] tracking-[-0.015em] text-white">
+                {interim}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="flex-[8] flex items-center justify-center text-[4vh] font-medium tracking-[-0.02em] text-white/50" key="empty">
+            <p>Waiting for the teacher to speak</p>
+          </div>
+        )}
+        <div className="flex-[2] w-full border-t border-white/10 pt-2">
+          <Chat code={code} role="display" />
         </div>
-      ) : (
-        <div className="flex h-full items-center justify-center text-[4vh] font-medium tracking-[-0.02em] text-white/50" key="empty">
-          <p>Waiting for the teacher to speak</p>
-        </div>
-      )}
-      <div className="absolute left-[5vw] right-[5vw] bottom-[5vh] z-20 h-[44vh] w-full max-w-[600px] mx-auto">
-        <Chat code={code} role="display" />
       </div>
     </div>
   );

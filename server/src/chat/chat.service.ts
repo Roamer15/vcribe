@@ -28,14 +28,13 @@ export interface PresenceUser {
 const HISTORY_LIMIT = 100;
 
 /** How long a typing indicator stays visible after the last typing event. */
-const TYPING_EXPIRY_MS = 3000;
+export const TYPING_EXPIRY_MS = 3000;
 
 interface RoomState {
   messages: ChatMessage[]; // newest last; capped at HISTORY_LIMIT
   seq: number; // monotonically increasing per room
   presence: Map<string, PresenceUser>; // clientId -> user
   readBy: Map<string, Set<string>>; // messageId -> userIds that marked it read
-  typingTimers: Map<string, NodeJS.Timeout>; // clientId -> expiry timer
 }
 
 @Injectable()
@@ -51,7 +50,6 @@ export class ChatService {
         seq: 0,
         presence: new Map(),
         readBy: new Map(),
-        typingTimers: new Map(),
       };
       this.rooms.set(code, state);
     }
@@ -83,14 +81,13 @@ export class ChatService {
 
   /** A client leaves (disconnect). Returns the room code and remaining users,
    * or undefined if the client was not in a chat room. */
-  leaveRoom(clientId: string):
-    | { code: string; users: PresenceUser[] }
-    | undefined {
+  leaveRoom(
+    clientId: string,
+  ): { code: string; users: PresenceUser[] } | undefined {
     for (const [code, state] of this.rooms) {
       if (!state.presence.has(clientId)) continue;
 
       state.presence.delete(clientId);
-      this.stopTypingTimer(state, clientId);
 
       // Never delete the room when it empties: message history must survive
       // so a client that reopens the tab can still replay it (persistence).
@@ -130,18 +127,28 @@ export class ChatService {
     return message;
   }
 
-  /** Typing indicator protocol (ephemeral state, never stored).
-   * Returns an object the gateway uses to notify the other participants.
-   * `until` is set when typing starts and cleared when it stops. */
+  /**
+   * Typing indicator protocol (ephemeral state, never stored). Validates that
+   * the client is in the room and returns the payload the gateway should relay
+   * to the other participants, plus when the indicator should expire.
+   * The gateway owns the expiry timer.
+   */
   setTyping(
     code: string,
     clientId: string,
     typing: boolean,
-  ): {
-    users: PresenceUser[];
-    typing: { clientId: string; userId: string; role: ChatRole; typing: boolean };
-    expiry?: number;
-  } | undefined {
+  ):
+    | {
+        users: PresenceUser[];
+        typing: {
+          clientId: string;
+          userId: string;
+          role: ChatRole;
+          typing: boolean;
+        };
+        expiry?: number;
+      }
+    | undefined {
     const state = this.rooms.get(code);
     const user = state?.presence.get(clientId);
     if (!state || !user) return undefined;
@@ -153,19 +160,6 @@ export class ChatService {
       typing,
     };
 
-    if (typing) {
-      // Restart the expiry timer on every keystroke.
-      clearTimeout(state.typingTimers.get(clientId));
-      const timer = setTimeout(() => {
-        state.typingTimers.delete(clientId);
-        // The gateway emits the 'typing: false' expiry to the room.
-      }, TYPING_EXPIRY_MS);
-      state.typingTimers.set(clientId, timer);
-    } else {
-      clearTimeout(state.typingTimers.get(clientId));
-      state.typingTimers.delete(clientId);
-    }
-
     return {
       users: Array.from(state.presence.values()),
       typing: payload,
@@ -173,13 +167,12 @@ export class ChatService {
     };
   }
 
-  stopTypingTimer(state: RoomState, clientId: string) {
-    clearTimeout(state.typingTimers.get(clientId));
-    state.typingTimers.delete(clientId);
-  }
-
   /** Mark a message as read by a user (read receipt). Returns the readers. */
-  markRead(code: string, messageId: string, userId: string): string[] | undefined {
+  markRead(
+    code: string,
+    messageId: string,
+    userId: string,
+  ): string[] | undefined {
     const state = this.rooms.get(code);
     if (!state) return undefined;
 

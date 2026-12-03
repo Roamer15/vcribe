@@ -1,4 +1,4 @@
-import { ChatService, ChatMessage, ChatRole, PresenceUser } from './chat.service';
+import { ChatService } from './chat.service';
 
 describe('ChatService', () => {
   let service: ChatService;
@@ -58,8 +58,20 @@ describe('ChatService', () => {
   describe('messages (ordering + persistence)', () => {
     it('assigns a unique id, a timestamp, and an incrementing sequence per room', () => {
       service.joinRoom(CODE, 'client-1', 'user-1', 'speaker');
-      const first = service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', 'hello')!;
-      const second = service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', 'world')!;
+      const first = service.sendMessage(
+        CODE,
+        'client-1',
+        'user-1',
+        'speaker',
+        'hello',
+      )!;
+      const second = service.sendMessage(
+        CODE,
+        'client-1',
+        'user-1',
+        'speaker',
+        'world',
+      )!;
 
       expect(first.id).not.toBe(second.id);
       expect(first.seq).toBe(1);
@@ -72,8 +84,20 @@ describe('ChatService', () => {
       service.joinRoom(CODE, 'client-1', 'user-1', 'speaker');
       service.joinRoom('XYZ789', 'client-2', 'user-2', 'display');
 
-      const a = service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', 'one')!;
-      const b = service.sendMessage('XYZ789', 'client-2', 'user-2', 'display', 'eins')!;
+      const a = service.sendMessage(
+        CODE,
+        'client-1',
+        'user-1',
+        'speaker',
+        'one',
+      )!;
+      const b = service.sendMessage(
+        'XYZ789',
+        'client-2',
+        'user-2',
+        'display',
+        'eins',
+      )!;
 
       expect(a.seq).toBe(1);
       expect(b.seq).toBe(1);
@@ -87,12 +111,20 @@ describe('ChatService', () => {
 
     it('rejects empty messages', () => {
       service.joinRoom(CODE, 'client-1', 'user-1', 'speaker');
-      expect(service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', '   ')).toBeUndefined();
+      expect(
+        service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', '   '),
+      ).toBeUndefined();
     });
 
     it('trims message text', () => {
       service.joinRoom(CODE, 'client-1', 'user-1', 'speaker');
-      const message = service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', '  hi  ')!;
+      const message = service.sendMessage(
+        CODE,
+        'client-1',
+        'user-1',
+        'speaker',
+        '  hi  ',
+      )!;
       expect(message.text).toBe('hi');
     });
 
@@ -102,7 +134,12 @@ describe('ChatService', () => {
         service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', `msg ${i}`);
       }
       // history is an internal detail; verify via joinRoom replay after a reload
-      const { history } = service.joinRoom(CODE, 'client-2', 'user-2', 'display');
+      const { history } = service.joinRoom(
+        CODE,
+        'client-2',
+        'user-2',
+        'display',
+      );
       expect(history.length).toBeLessThanOrEqual(100);
       expect(history[0].text).toBe('msg 50');
     });
@@ -115,9 +152,16 @@ describe('ChatService', () => {
       // client-1 reconnects with a new socket id but keeps their user id;
       // the gateway cleans up the old socket on disconnect first
       service.leaveRoom('client-1');
-      const { history, users } = service.joinRoom(CODE, 'client-1b', 'user-1', 'speaker');
+      const { history, users } = service.joinRoom(
+        CODE,
+        'client-1b',
+        'user-1',
+        'speaker',
+      );
       expect(history.map((m) => m.text)).toEqual(['first', 'second']);
-      expect(history.every((m) => typeof m.id === 'string' && m.id.length > 0)).toBe(true);
+      expect(
+        history.every((m) => typeof m.id === 'string' && m.id.length > 0),
+      ).toBe(true);
       expect(users.map((u) => u.id)).toContain('user-1');
       expect(users.map((u) => u.clientId)).not.toContain('client-1'); // old socket gone
     });
@@ -127,8 +171,19 @@ describe('ChatService', () => {
       service.joinRoom('XYZ789', 'client-2', 'user-2', 'display');
       const ids = new Set<string>();
       for (let i = 0; i < 20; i++) {
-        ids.add(service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', `m${i}`)!.id);
-        ids.add(service.sendMessage('XYZ789', 'client-2', 'user-2', 'display', `m${i}`)!.id);
+        ids.add(
+          service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', `m${i}`)!
+            .id,
+        );
+        ids.add(
+          service.sendMessage(
+            'XYZ789',
+            'client-2',
+            'user-2',
+            'display',
+            `m${i}`,
+          )!.id,
+        );
       }
       expect(ids.size).toBe(40);
     });
@@ -161,7 +216,13 @@ describe('ChatService', () => {
     it('tracks readers per message', () => {
       service.joinRoom(CODE, 'client-1', 'user-1', 'speaker');
       service.joinRoom(CODE, 'client-2', 'user-2', 'display');
-      const message = service.sendMessage(CODE, 'client-1', 'user-1', 'speaker', 'question?')!;
+      const message = service.sendMessage(
+        CODE,
+        'client-1',
+        'user-1',
+        'speaker',
+        'question?',
+      )!;
 
       const first = service.markRead(CODE, message.id, 'user-2');
       expect(first).toEqual(['user-2']);

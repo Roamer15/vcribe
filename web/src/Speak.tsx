@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Mic } from 'lucide-react';
 import { socket } from '../services/socket';
+import Chat from './Chat';
 
 export default function Speak() {
   const [params] = useSearchParams();
@@ -20,6 +21,7 @@ export default function Speak() {
 
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<'idle' | 'joined' | 'error'>('idle');
+  const [roomCode, setRoomCode] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [recording, setRecording] = useState(false);
   const [preview, setPreview] = useState('');
@@ -118,6 +120,7 @@ export default function Speak() {
     socket.emit('room:join', { code }, (res: { ok: boolean; error?: string }) => {
       if (res.ok) {
         sessionStorage.setItem('speakRoom', code);
+        setRoomCode(code);
         setStatus('joined');
         setError('');
         // Resume automatically if the teacher had been captioning before the drop
@@ -245,6 +248,10 @@ export default function Speak() {
             <p className={`line-clamp-3 text-lg leading-[1.4] tracking-[-0.01em] ${preview ? '' : 'text-(--text-2)'}`}>
               {preview || 'Captions appear here as you speak.'}
             </p>
+          </div>
+
+          <div className="mt-4 h-[42vh] flex flex-col">
+            <Chat code={joined ? roomCode : null} role="speaker" />
           </div>
         </section>
       ) : reconnecting ? (

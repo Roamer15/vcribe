@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { socket } from "../services/socket";
+import Chat from "./Chat";
 
 export default function Display() {
   const [code, setCode] = useState<string | null>(null);
@@ -125,6 +126,9 @@ export default function Display() {
           <p>Waiting for the teacher to speak</p>
         </div>
       )}
+      <div className="absolute left-[5vw] right-[5vw] bottom-[5vh] z-20 h-[44vh] w-full max-w-[600px] mx-auto">
+        <Chat code={code} role="display" />
+      </div>
     </div>
   );
 }
